@@ -1093,11 +1093,11 @@ export const Page15Closing: React.FC<PageProps> = ({ onBookDemo }) => {
           <div className="md:col-span-6 space-y-3.5 text-[13.5px] text-[#DCE7F2]">
             <button
               type="button"
-              onClick={() => handleCopy('email', 'hello@elevate-edu.in')}
+              onClick={() => handleCopy('email', 'support@elevate360india.com')}
               className="flex items-center gap-3 hover:text-white transition-colors cursor-pointer text-left"
             >
               <Mail className="w-4 h-4 text-[#2BB3CF] shrink-0" />
-              <span>hello@elevate-edu.in</span>
+              <span>support@elevate360india.com</span>
               {copiedLabel === 'email' && (
                 <span className="inline-flex items-center gap-1 text-[11px] text-[#2BB3CF]">
                   <Check className="w-3 h-3" /> Copied
@@ -1107,11 +1107,11 @@ export const Page15Closing: React.FC<PageProps> = ({ onBookDemo }) => {
 
             <button
               type="button"
-              onClick={() => handleCopy('phone', '+91 98765 43210')}
+              onClick={() => handleCopy('phone', '+91 98808 13887')}
               className="flex items-center gap-3 hover:text-white transition-colors cursor-pointer text-left"
             >
               <Phone className="w-4 h-4 text-[#2BB3CF] shrink-0" />
-              <span>+91 98765 43210</span>
+              <span>+91 98808 13887</span>
               {copiedLabel === 'phone' && (
                 <span className="inline-flex items-center gap-1 text-[11px] text-[#2BB3CF]">
                   <Check className="w-3 h-3" /> Copied
@@ -1120,20 +1120,18 @@ export const Page15Closing: React.FC<PageProps> = ({ onBookDemo }) => {
             </button>
 
             <a
-              href="#page-01"
+              href="https://www.elevate360india.com"
+              target="_blank"
+              rel="noopener noreferrer"
               className="flex items-center gap-3 hover:text-white transition-colors"
             >
               <Globe className="w-4 h-4 text-[#2BB3CF] shrink-0" />
-              <span>www.elevate-edu.in</span>
+              <span>www.elevate360india.com</span>
             </a>
 
             <div className="flex items-start gap-3">
               <MapPin className="w-4 h-4 text-[#2BB3CF] shrink-0 mt-0.5" />
-              <span>
-                Elevate EdTech, Harvest Campus, Sector 00,
-                <br />
-                City 000000, India
-              </span>
+              <span>Bangalore, India</span>
             </div>
           </div>
         </div>

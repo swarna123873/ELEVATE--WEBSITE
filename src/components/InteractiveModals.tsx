@@ -452,7 +452,7 @@ export const DemoBookingModal: React.FC<{
                 {schoolName || 'your school'}
               </span>
               . Reach us directly at{' '}
-              <span className="text-[#2BB3CF]">hello@elevate-edu.in</span>.
+              <span className="text-[#2BB3CF]">support@elevate360india.com</span>.
             </p>
             <button
               type="button"

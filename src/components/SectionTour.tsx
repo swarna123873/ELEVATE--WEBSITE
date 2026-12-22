@@ -2790,7 +2790,7 @@ const useStageScale = () => {
   return scale;
 };
 
-const AUTO_BACK_S = 12;
+const AUTO_BACK_S = 5;
 
 export const SectionTour: React.FC<{ tour: TourConfig; open: boolean; onClose: () => void }> = ({ tour, open, onClose }) => {
   const SLIDES = useMemo(() => buildSlides(tour.modules), [tour]);

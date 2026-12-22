@@ -937,6 +937,7 @@ const MODULES: Mod[] = [
     headline: 'Help on hand. The routine, taken care of.',
     lead: 'A helpdesk that routes every request, plus two AI assistants: Laya for teachers & students, Aroh for social media.',
     render: SupportSlide,
+    buildS: SUP_STRIP_AT + 1,
     feats: [
       { icon: Briefcase, title: 'Staff helpdesk', desc: 'Staff requests routed to IT, HR or accounts and tracked to resolution.', url: 'helpdesk/staff', screen: StaffDeskScreen },
       { icon: GraduationCap, title: 'Student helpdesk', desc: 'Students raise requests and see exactly where they stand.', url: 'helpdesk/students', screen: StudentDeskScreen },

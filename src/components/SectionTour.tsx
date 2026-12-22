@@ -390,6 +390,8 @@ export type Mod = {
   layout?: 'orbit' | 'showcase' | 'qbank' | 'remedial' | 'pd' | 'curriculum';
   /** A module's own one-screen overview, supplied by its tour (no feature pages). */
   render?: React.FC<{ m: number; tour: TourConfig }>;
+  /** Seconds the overview takes to build; as the tour's last page, the pause before returning starts after it. */
+  buildS?: number;
   group: TourGroup;
   icon: React.ComponentType<{ className?: string }>;
   title: string;
@@ -536,6 +538,7 @@ const MODULES: Mod[] = [
     title: 'Remedial Workflow',
     badge: 'Signature module',
     layout: 'remedial',
+    buildS: 5.5,
     headline: (
       <>
         Find the gap. Close the gap. <span className="text-[#1E98B3]">Prove</span> it closed.
@@ -2836,9 +2839,17 @@ export const SectionTour: React.FC<{ tour: TourConfig; open: boolean; onClose: (
   useEffect(() => {
     setLeft(AUTO_BACK_S);
     if (!open || !isLast) return;
-    const t = window.setInterval(() => setLeft((s) => s - 1), 1000);
-    return () => window.clearInterval(t);
-  }, [open, isLast, index]);
+    // let the last page finish building, then count the pause
+    const buildMs = (tour.modules[tour.modules.length - 1].buildS ?? 0) * 1000;
+    let t = 0;
+    const start = window.setTimeout(() => {
+      t = window.setInterval(() => setLeft((s) => s - 1), 1000);
+    }, buildMs);
+    return () => {
+      window.clearTimeout(start);
+      window.clearInterval(t);
+    };
+  }, [open, isLast, index, tour]);
   useEffect(() => {
     if (open && isLast && left <= 0) onClose();
   }, [left, open, isLast, onClose]);
@@ -2892,7 +2903,7 @@ export const SectionTour: React.FC<{ tour: TourConfig; open: boolean; onClose: (
 
       {/* slide */}
       <div className="relative flex-1 min-h-0 overflow-hidden">
-        <AnimatePresence mode="wait" custom={dir} initial={false}>
+        <AnimatePresence mode="wait" custom={dir}>
           <motion.div
             key={index}
             custom={dir}

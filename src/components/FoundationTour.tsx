@@ -594,6 +594,7 @@ const MODULES: Mod[] = [
     headline: 'Set up once. Live in days.',
     lead: 'A guided setup for the school, its people and its academic rules: done once, read by every module.',
     render: FoundationSlide,
+    buildS: fdFeedAt(FD_FEEDS.length) + 0.6,
     feats: [
       { icon: School, title: 'School setup', desc: 'The school profile, board and academic year — with a checklist that shows exactly what is left to do.', url: 'onboarding/school', screen: SchoolSetupScreen },
       { icon: Building2, title: 'Departments', desc: 'Departments, their heads and their staff, set up once.', url: 'onboarding/departments', screen: DepartmentsScreen },

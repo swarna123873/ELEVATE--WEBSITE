@@ -988,6 +988,7 @@ const MODULES: Mod[] = [
     headline: 'Campus operations, quietly under control.',
     lead: 'Transport, IT assets, library and infirmary: the day-to-day running of the campus, in one place.',
     render: OperationsSlide,
+    buildS: OPS_CARD_AT + OPS_CARDS.length * 0.25 + 0.8,
     feats: [
       { icon: Bus, title: 'Transport', desc: 'Bus routes, stops and riders, managed centrally.' },
       { icon: Cpu, title: 'IT Assets', desc: 'Devices and equipment tracked across campus.' },

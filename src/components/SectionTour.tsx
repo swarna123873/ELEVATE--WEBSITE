@@ -41,6 +41,7 @@ import {
   TrendingUp,
   UserCheck,
   Users,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import { Bar, Kpi, QuestionGenMock, Win } from './PlatformFlipbook';
@@ -2879,6 +2880,14 @@ export const SectionTour: React.FC<{ tour: TourConfig; open: boolean; onClose: (
             </button>
           ))}
         </nav>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={`Close the ${tour.title} tour`}
+          className="ml-auto lg:ml-0 w-10 h-10 shrink-0 rounded-full bg-white border border-[#DDE9EF] text-[#0D274D] flex items-center justify-center hover:border-[#1E98B3] cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
       </header>
 
       {/* slide */}

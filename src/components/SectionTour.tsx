@@ -41,7 +41,6 @@ import {
   TrendingUp,
   UserCheck,
   Users,
-  X,
   type LucideIcon,
 } from 'lucide-react';
 import { Bar, Kpi, QuestionGenMock, Win } from './PlatformFlipbook';
@@ -2880,14 +2879,6 @@ export const SectionTour: React.FC<{ tour: TourConfig; open: boolean; onClose: (
             </button>
           ))}
         </nav>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={`Close the ${tour.title} tour`}
-          className="ml-auto lg:ml-0 w-10 h-10 shrink-0 rounded-full bg-white border border-[#DDE9EF] text-[#0D274D] flex items-center justify-center hover:border-[#1E98B3] cursor-pointer"
-        >
-          <X className="w-5 h-5" />
-        </button>
       </header>
 
       {/* slide */}
@@ -2953,13 +2944,6 @@ export const SectionTour: React.FC<{ tour: TourConfig; open: boolean; onClose: (
               className="inline-flex items-center gap-2 rounded-full border border-[#0D274D]/20 bg-white px-4 h-11 text-[13px] font-bold text-[#0D274D] hover:border-[#1E98B3] cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" /> Watch again
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex items-center gap-2 rounded-full bg-[#0D274D] px-5 h-11 text-[13px] font-bold text-white shadow-[0_8px_18px_rgba(13,39,77,0.3)] hover:bg-[#123566] cursor-pointer"
-            >
-              Back to the pillars <span className="tabular-nums opacity-70">{Math.max(left, 0)}s</span> <ArrowRight className="w-4 h-4" />
             </button>
           </>
         ) : (

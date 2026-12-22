@@ -61,6 +61,7 @@ interface PageProps {
   onOpenPortal: (key: PortalKey) => void;
   onOpenChipModal: (info: ChipModalInfo) => void;
   onOpenIndex: () => void;
+  onBookDemo?: () => void;
 }
 
 /* ===========================
@@ -104,386 +105,335 @@ const useHeroStageFit = (): StageFit | null => {
   return fit;
 };
 
-/* the academic loop, shown as one slim row of steps */
-const HERO_LOOP = [
+/* ---- page 1 is drawn on a 1440 × 810 design canvas, scaled up to the 1536 × 864 hero stage ---- */
+const P1_W = 1440;
+const P1_H = 810;
+const P1_SCALE = HERO_STAGE_W / P1_W;
+const P1_NAV_H = 76;
+
+const P1_NAV: { label: string; target: string; caret?: boolean }[] = [
+  { label: 'Platform', target: 'page-03-pillars', caret: true },
+  { label: 'Solutions', target: 'page-02', caret: true },
+  { label: 'Why Elevate', target: 'page-03' },
+  { label: 'About', target: 'page-02' },
+  { label: 'Contact', target: 'page-15' },
+];
+
+/* the academic loop as a soft staircase: step i's tread starts at x = 700 + 148·i, top y = 760 − 50·i */
+const P1_STEPS = [
   { label: 'Plan', target: 'page-curriculum' },
   { label: 'Teach', target: 'page-hub' },
   { label: 'Check', target: 'page-ccq' },
   { label: 'Remediate', target: 'page-remedial' },
   { label: 'Report', target: 'page-curriculum' },
 ];
+const P1_STEP_W = 148;
+const p1Tread = (i: number) => 760 - 50 * i;
+const P1_STAIR_EDGE =
+  'M700 760 ' +
+  P1_STEPS.map((_, i) => {
+    const x = 700 + P1_STEP_W * (i + 1);
+    return i < P1_STEPS.length - 1 ? `L${x} ${p1Tread(i)} L${x} ${p1Tread(i + 1)}` : `L${x} ${p1Tread(i)}`;
+  }).join(' ');
+const P1_STAIR_FILL = `M700 810 L${P1_STAIR_EDGE.slice(1)} L1440 810 Z`;
 
-/* the academic loop as a still staircase: Plan → Teach → Check → Remediate → Report
-   (SVG viewBox 900 × 340; step i spans x = 10 + i·172 … +172, its tread at y = 262 − i·48) */
-const STAIR_ARROW_Y = (x: number) => 300 - ((x - 40) * 208) / 822;
-const STAIR_BASE_Y = (x: number) => 340 - (x * 228) / 900;
-const STAIR_BLOCKS = [0, 1, 2, 3, 4].map((i) => {
-  const x0 = i === 0 ? 0 : 182 + 172 * (i - 1);
-  const x1 = i < 4 ? 182 + 172 * i : 900;
-  const y = 262 - 48 * i;
-  return {
-    edge: i === 0 ? `M ${x0} ${y} L ${x1} ${y}` : `M ${x0} ${y + 48} L ${x0} ${y} L ${x1} ${y}`,
-    block: `M ${x0} ${i === 0 ? y : y + 48} L ${x0} ${y} L ${x1} ${y} L ${x1} ${STAIR_BASE_Y(x1)} L ${x0} ${STAIR_BASE_Y(x0)} Z`,
-  };
+/* the hero dashboard changes on its own to show what each person sees when they sign in */
+type P1Role = {
+  key: string;
+  greeting: string;
+  side: string[];
+  kpis: { value: string; label: string; up?: string }[];
+  chart: string;
+  period: string;
+  bars: number[];
+};
+const P1_ROLES: P1Role[] = [
+  {
+    key: 'principal',
+    greeting: 'Good morning, Principal',
+    side: ['Dashboard', 'Classroom Hub', 'Assessments', 'Remedial', 'Admissions', 'HR & Payroll', 'Parents'],
+    kpis: [
+      { value: '96%', label: 'Attendance today' },
+      { value: '86%', label: 'Concept clarity', up: '▲6%' },
+      { value: '92%', label: 'Fees collected' },
+    ],
+    chart: 'Learning growth · Grade 7',
+    period: 'This term',
+    bars: [38, 46, 44, 55, 61, 58, 70, 78, 88],
+  },
+  {
+    key: 'teacher',
+    greeting: 'Good morning, Ms. Priya',
+    side: ['My classes', 'Lesson plans', 'Timetable', 'CCQ checks', 'Question bank', 'Remedial', 'Messages'],
+    kpis: [
+      { value: '4', label: 'Classes today' },
+      { value: '28/30', label: 'Homework in' },
+      { value: '3', label: 'Gaps to re-teach', up: 'Plan ready' },
+    ],
+    chart: 'Class 7B · CCQ scores',
+    period: 'This week',
+    bars: [52, 60, 48, 66, 58, 72, 64, 80, 86],
+  },
+  {
+    key: 'hr',
+    greeting: 'Good morning, HR',
+    side: ['Staff', 'Attendance', 'Leave', 'Payroll', 'Recruitment', 'Appraisals', 'Reports'],
+    kpis: [
+      { value: '96', label: 'Staff on roll' },
+      { value: '98%', label: 'Staff present' },
+      { value: '5', label: 'Leave requests', up: '2 new' },
+    ],
+    chart: 'Staff attendance',
+    period: 'This month',
+    bars: [90, 94, 88, 96, 92, 95, 97, 93, 98],
+  },
+  {
+    key: 'student',
+    greeting: 'Hi, Aarav',
+    side: ['My day', 'Lessons', 'Homework', 'Tests', 'Practice', 'Results', 'Clubs'],
+    kpis: [
+      { value: '3', label: 'Homework due' },
+      { value: '82%', label: 'Last test', up: '▲12%' },
+      { value: '12', label: 'Day streak' },
+    ],
+    chart: 'My progress · Fractions',
+    period: 'This term',
+    bars: [30, 36, 40, 44, 52, 58, 66, 74, 82],
+  },
+  {
+    key: 'parent',
+    greeting: 'Welcome, Mrs. Sharma',
+    side: ['Overview', 'Attendance', 'Homework', 'Results', 'Fees', 'Transport', 'Messages'],
+    kpis: [
+      { value: '98%', label: "Aarav's attendance" },
+      { value: '82%', label: 'Maths result', up: '▲12%' },
+      { value: '₹0', label: 'Fees due' },
+    ],
+    chart: "Aarav's progress",
+    period: 'This term',
+    bars: [44, 48, 46, 54, 60, 62, 68, 76, 82],
+  },
+];
+const P1_ROLE_MS = 4000; // time each role stays on screen
+const P1_ROLE_START_MS = 2500; // first switch, after the page has built in
+
+const p1Rise = (delay: number) => ({
+  initial: { opacity: 0, y: 16 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.6, delay, ease: EASE_OUT },
+});
+const p1Zoom = (delay: number, from = 0.9) => ({
+  initial: { opacity: 0, scale: from },
+  animate: { opacity: 1, scale: 1 },
+  transition: { duration: 0.6, delay, ease: EASE_OUT },
 });
 
-const HeroStairs: React.FC<{ onNavigatePage: (id: string) => void }> = ({ onNavigatePage }) => (
-  <div className="relative w-full aspect-[900/340]">
-    <svg viewBox="0 0 900 340" fill="none" overflow="visible" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-      <defs>
-        <linearGradient id="hero-stairs-fill" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="900" y2="0">
-          <stop offset="0%" stopColor="#0D3A6B" />
-          <stop offset="100%" stopColor="#1678B0" />
-        </linearGradient>
-      </defs>
-      {STAIR_BLOCKS.map((s, i) => (
-        <g key={i}>
-          <path d={s.block} fill="url(#hero-stairs-fill)" />
-          <path d={s.edge} stroke="#2BB3CF" strokeWidth={3.5} strokeLinejoin="round" strokeLinecap="round" />
-        </g>
-      ))}
-      <path d={`M 40 ${STAIR_ARROW_Y(40)} L 935 ${STAIR_ARROW_Y(935)}`} stroke="#8FE9F8" strokeWidth={3.5} strokeLinecap="round" />
-      <path d="M 917.5 69.6 L 935 73.5 L 921.5 85.2" stroke="#8FE9F8" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
-      <path id="hero-stairs-label" d="M 45.9 323.3 L 867.9 115.3" stroke="none" />
-      <text fontSize={18} fontWeight={700} letterSpacing="0.22em" fill="#FFFFFF">
-        <textPath href="#hero-stairs-label" startOffset="50%" textAnchor="middle">
-          ELEVATE YOUR SCHOOL
-        </textPath>
-      </text>
-    </svg>
-    {HERO_LOOP.map((s, i) => (
-      <button
-        key={s.label}
-        type="button"
-        onClick={() => onNavigatePage(s.target)}
-        className="absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-xl bg-[#0D3A6B] border-[1.5px] border-[#1E98B3]/60 px-3 py-1 text-[14px] font-semibold text-white shadow-[0_6px_14px_rgba(13,39,77,0.25)] hover:bg-[#124A85] hover:border-[#2BB3CF] cursor-pointer"
-        style={{ left: `${((10 + i * 172 + 86) / 900) * 100}%`, top: `${((262 - i * 48 - 8) / 340) * 100}%` }}
-      >
-        {s.label}
-      </button>
-    ))}
-  </div>
-);
-
-/* the four pillars of Elevate sitting on the 360° ring, clockwise from the top-left */
-const HERO_RING_R = 292;
-const HERO_NODES: { icon: React.ElementType; label: string; deg: number }[] = [
-  { icon: Layers, label: 'Foundation', deg: 238 },
-  { icon: GraduationCap, label: 'Academics', deg: 302 },
-  { icon: Building2, label: 'Administration', deg: 58 },
-  { icon: Sparkles, label: 'Community & AI', deg: 122 },
-];
-// the ball's angle at stop k, always moving clockwise
-const HERO_STOPS = [238, 302, 418, 482].map((d) => d - 22); // rest just before each pillar
-const heroBallAngle = (k: number) => HERO_STOPS[k % 4] + 360 * Math.floor(k / 4);
-const HERO_DWELL_MS = 4200; // time per pillar (travel + pause)
-const HERO_TRAVEL_S = 1.1;
-
-/* the card in the middle of the ring: one per pillar, same size so nothing jumps */
-const HeroPanelShell: React.FC<{
-  tag: string;
-  title?: string;
-  status: string;
-  kpis?: [string, string][];
-  children: React.ReactNode;
-  action: string;
-  actionIcon: React.ElementType;
-}> = ({ tag, title, status, kpis, children, action, actionIcon: ActionIcon }) => (
-  <div className="w-[440px] h-[330px] rounded-[22px] bg-white border border-[#DCE8F0] shadow-[0_40px_90px_rgba(13,39,77,0.22)] p-5 flex flex-col">
-    <div className="flex items-center justify-between">
-      <div>
-        <div className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#1E98B3]">{tag}</div>
-        {title && <div className="mt-0.5 font-display text-[20px] font-extrabold text-[#0D274D]">{title}</div>}
-      </div>
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E1F5EC] px-2.5 py-1 text-[11px] font-bold text-[#2F8A5B]">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#2F8A5B]" /> {status}
-      </span>
-    </div>
-    {kpis && (
-    <div className="mt-4 grid grid-cols-3 gap-2.5">
-      {kpis.map(([k, v]) => (
-        <div key={k} className="rounded-xl bg-[#F4F8FB] px-3 py-2.5">
-          <div className="font-display text-[24px] font-extrabold leading-none text-[#0D274D]">{v}</div>
-          <div className="mt-1 text-[11px] font-semibold text-[#5C6F84]">{k}</div>
-        </div>
-      ))}
-    </div>
-    )}
-    <div className={`mt-3 flex-1 min-h-0 rounded-xl ${kpis ? 'border border-[#EEF3F6] px-3 py-2.5' : ''}`}>{children}</div>
-    <div className="mt-3 flex items-center gap-3 rounded-xl bg-[#0D274D] px-3.5 py-2.5 text-white">
-      <span className="w-8 h-8 shrink-0 rounded-lg bg-white/10 text-[#5FE0F5] flex items-center justify-center">
-        <ActionIcon className="w-4 h-4" />
-      </span>
-      <span className="flex-1 text-[12.5px] font-semibold leading-snug">{action}</span>
-    </div>
-  </div>
-);
-
-const HERO_PANELS: React.FC[] = [
-  // Foundation
-  () => (
-    <HeroPanelShell
-      tag="Foundation"
-      title="School set up in days"
-      status="Ready"
-      kpis={[
-        ['Classes', '42'],
-        ['Students', '1,280'],
-        ['Staff', '96'],
-      ]}
-      action="Academic year 2026–27 is live"
-      actionIcon={CalendarDays}
-    >
-      <div className="text-[11px] font-semibold text-[#5C6F84]">Set once, used everywhere</div>
-      <div className="mt-2 grid grid-cols-4 gap-1.5">
-        {['Grades', 'Sections', 'Subjects', 'Timetable', 'Calendar', 'Roles', 'Houses', 'Rooms'].map((t) => (
-          <span key={t} className="inline-flex items-center gap-1 rounded-md bg-[#F4F8FB] px-1.5 py-1 text-[10.5px] font-bold text-[#0D274D]">
-            <Check className="w-3 h-3 text-[#2F8A5B]" /> {t}
-          </span>
-        ))}
-      </div>
-    </HeroPanelShell>
-  ),
-  // Academics
-  () => (
-    <HeroPanelShell
-      tag="Academics · Grade 7"
-      title="Class overview"
-      status="On track"
-      kpis={[
-        ['Concept clarity', '86%'],
-        ['Syllabus covered', '82%'],
-        ['Attendance', '96%'],
-      ]}
-      action="Remedial set for 12 learners · retest Friday"
-      actionIcon={RefreshCw}
-    >
-      <div className="flex items-center justify-between text-[11px] font-semibold text-[#5C6F84]">
-        <span>Learning growth</span>
-        <span className="font-bold text-[#2F8A5B]">▲ 18%</span>
-      </div>
-      <svg viewBox="0 0 400 70" preserveAspectRatio="none" className="mt-1 w-full h-[62px]" aria-hidden="true">
-        <defs>
-          <linearGradient id="hero-growth" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1E98B3" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#1E98B3" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d="M0 60 C40 56 60 50 100 48 S170 42 200 34 S280 24 310 18 S370 10 400 6 V70 H0 Z" fill="url(#hero-growth)" />
-        <path d="M0 60 C40 56 60 50 100 48 S170 42 200 34 S280 24 310 18 S370 10 400 6" fill="none" stroke="#1E98B3" strokeWidth="3" strokeLinecap="round" />
-      </svg>
-    </HeroPanelShell>
-  ),
-  // Administration
-  () => (
-    <HeroPanelShell
-      tag="Administration"
-      status="Live"
-      kpis={[
-        ['Admitted', '148'],
-        ['Fees collected', '92%'],
-        ['Staff present', '96%'],
-      ]}
-      action="Payroll for 96 staff, done in one click"
-      actionIcon={Briefcase}
-    >
-      <div className="h-full grid grid-cols-2 gap-2">
-        {(
-          [
-            [IdCard, 'Admissions'],
-            [FileText, 'Fees'],
-            [Briefcase, 'HRMS & Payroll'],
-            [Bus, 'Transport & Ops'],
-          ] as [React.ElementType, string][]
-        ).map(([Icon, t]) => (
-          <span key={t} className="flex items-center gap-2 rounded-lg bg-[#F4F8FB] px-2.5 text-[12px] font-bold text-[#0D274D]">
-            <span className="w-6 h-6 shrink-0 rounded-md bg-white text-[#1E98B3] flex items-center justify-center">
-              <Icon className="w-3.5 h-3.5" />
-            </span>
-            {t}
-          </span>
-        ))}
-      </div>
-    </HeroPanelShell>
-  ),
-  // Community & AI
-  () => (
-    <HeroPanelShell
-      tag="Community & AI"
-      title="Parents in the loop"
-      status="Connected"
-      action="Laya AI sent this week's summary to parents"
-      actionIcon={Sparkles}
-    >
-      <div className="h-full grid grid-cols-[1.15fr_1fr] gap-2.5">
-        {/* Laya AI chat */}
-        <div className="rounded-xl border border-[#E3ECF2] p-2.5 flex flex-col">
-          <div className="flex items-center gap-1.5">
-            <span className="w-6 h-6 rounded-full bg-gradient-to-br from-[#1E98B3] to-[#0D274D] text-white flex items-center justify-center">
-              <Sparkles className="w-3 h-3" />
-            </span>
-            <span className="text-[12px] font-extrabold text-[#0D274D]">Laya AI</span>
-            <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[#2F8A5B]" />
-          </div>
-          <div className="mt-2 ml-auto max-w-[88%] rounded-xl rounded-br-sm bg-[#0D274D] px-2 py-1 text-[10.5px] font-semibold text-white">
-            Summarise Grade 7's week
-          </div>
-          <div className="mt-1.5 max-w-[92%] rounded-xl rounded-bl-sm bg-[#E4F4F8] px-2 py-1 text-[10.5px] font-semibold leading-snug text-[#0D274D]">
-            CCQ avg 86% · 12 in remedial · PTM on Friday
-          </div>
-        </div>
-        <div className="flex flex-col gap-2">
-          {/* announcement with picture */}
-          <div className="flex-1 rounded-xl border border-[#E3ECF2] overflow-hidden flex">
-            <div className="w-[52px] shrink-0 bg-gradient-to-br from-[#F6C453] to-[#E0892B] flex items-center justify-center text-white">
-              <Rocket className="w-5 h-5" />
-            </div>
-            <div className="px-2 py-1.5 min-w-0">
-              <div className="text-[9.5px] font-bold tracking-[0.14em] uppercase text-[#B7791F]">Announcement</div>
-              <div className="text-[11.5px] font-extrabold leading-tight text-[#0D274D]">Science Fair · 14 Dec</div>
-            </div>
-          </div>
-          {/* a parent message */}
-          <div className="flex items-center gap-2 rounded-xl border border-[#E3ECF2] px-2 py-1.5">
-            <span className="w-6 h-6 shrink-0 rounded-full bg-[#FDE7E3] text-[#C0392B] text-[10px] font-extrabold flex items-center justify-center">PR</span>
-            <span className="min-w-0 text-[10.5px] font-semibold leading-tight text-[#33475E]">
-              <b className="text-[#0D274D]">Parent:</b> Thank you for the update!
-            </span>
-          </div>
-        </div>
-      </div>
-    </HeroPanelShell>
-  ),
-];
-
-/* the ring itself: a solid band, the four pillars, and one ball travelling between them */
-const HeroRing: React.FC = () => {
+/* counts a number up to its final value (e.g. "40K+" runs 1 → 40, then keeps the "K+") */
+const CountUp: React.FC<{ value: string; from?: number; delay?: number; duration?: number }> = ({
+  value,
+  from = 0,
+  delay = 0,
+  duration = 1.2,
+}) => {
   const reduceMotion = useReducedMotion();
-  const [k, setK] = useState(1); // start on Academics
+  const match = value.match(/^(\D*)(\d+)(.*)$/);
+  const target = match ? parseInt(match[2], 10) : 0;
+  const counts = !!match && !reduceMotion;
+  const [n, setN] = useState(counts ? Math.min(from, target) : target);
   useEffect(() => {
-    if (reduceMotion) return;
-    const t = window.setInterval(() => setK((v) => v + 1), HERO_DWELL_MS);
-    return () => window.clearInterval(t);
-  }, [reduceMotion]);
-  const active = k % 4;
-  const Panel = HERO_PANELS[active];
-
+    if (!counts) {
+      setN(target);
+      return;
+    }
+    const start = Math.min(from, target);
+    setN(start);
+    let raf = 0;
+    let t0 = 0;
+    const timer = window.setTimeout(() => {
+      const step = (ts: number) => {
+        if (!t0) t0 = ts;
+        const p = Math.min(1, (ts - t0) / (duration * 1000));
+        setN(Math.round(start + (target - start) * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }, delay * 1000);
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
+  }, [counts, target, from, delay, duration]);
+  if (!match) return <>{value}</>;
   return (
-    <>
-      <svg viewBox="0 0 680 680" className="absolute inset-0 w-full h-full" aria-hidden="true">
-        <defs>
-          <linearGradient id="hero-ring" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#5FCDE3" />
-            <stop offset="55%" stopColor="#1E98B3" />
-            <stop offset="100%" stopColor="#0D3A6B" />
-          </linearGradient>
-        </defs>
-        <circle cx="340" cy="340" r={HERO_RING_R} fill="none" stroke="#DCEEF5" strokeWidth="26" />
-        <circle cx="340" cy="340" r={HERO_RING_R} fill="none" stroke="url(#hero-ring)" strokeWidth="12" />
-      </svg>
-
-      {HERO_NODES.map((n, i) => {
-        const r = (n.deg * Math.PI) / 180;
-        const on = i === active;
-        const Icon = n.icon;
-        return (
-          <div
-            key={n.label}
-            className="absolute -translate-x-1/2 -translate-y-1/2"
-            style={{ left: 340 + HERO_RING_R * Math.cos(r), top: 340 + HERO_RING_R * Math.sin(r) }}
-          >
-            <motion.span
-              className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border pl-1.5 pr-4 py-1.5 text-[14px] font-bold"
-              initial={false}
-              animate={
-                on
-                  ? { scale: 1.14, backgroundColor: '#0D274D', color: '#FFFFFF', borderColor: '#2BB3CF', boxShadow: '0 0 0 6px rgba(43,179,207,0.18), 0 0 26px rgba(43,179,207,0.55)' }
-                  : { scale: 1, backgroundColor: '#FFFFFF', color: '#0D274D', borderColor: '#D5E6EF', boxShadow: '0 10px 24px rgba(13,39,77,0.1)' }
-              }
-              transition={{ duration: 0.35, delay: on ? HERO_TRAVEL_S * 0.85 : 0 }}
-            >
-              <span className={`w-7 h-7 rounded-full flex items-center justify-center ${on ? 'bg-[#1E98B3] text-white' : 'bg-[#E4F4F8] text-[#1E98B3]'}`}>
-                <Icon className="w-3.5 h-3.5" />
-              </span>
-              {n.label}
-            </motion.span>
-          </div>
-        );
-      })}
-
-      {/* the 360° badge travels round the ring, staying upright */}
-      <motion.div
-        className="absolute inset-0 pointer-events-none z-10"
-        initial={false}
-        animate={{ rotate: heroBallAngle(k) }}
-        transition={{ duration: HERO_TRAVEL_S, ease: [0.45, 0, 0.25, 1] }}
-      >
-        <div className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: 340 + HERO_RING_R, top: 340 }}>
-          <motion.span
-            className="block rounded-full bg-[#0D274D] border-[3px] border-white px-4 py-1 font-display text-[18px] font-extrabold text-white shadow-[0_0_0_5px_rgba(30,152,179,0.2),0_10px_24px_rgba(13,39,77,0.3)]"
-            initial={false}
-            animate={{ rotate: -heroBallAngle(k) }}
-            transition={{ duration: HERO_TRAVEL_S, ease: [0.45, 0, 0.25, 1] }}
-          >
-            360°
-          </motion.span>
-        </div>
-      </motion.div>
-
-      {/* the centre: what this pillar looks like inside Elevate */}      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={active}
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1, transition: { duration: 0.4, delay: HERO_TRAVEL_S * 0.6 } }}
-            exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.25 } }}
-          >
-            <Panel />
-          </motion.div>
-        </AnimatePresence>
-      </div>
-    </>
+    <span className="tabular-nums">
+      {match[1]}
+      {n}
+      {match[3]}
+    </span>
   );
 };
 
-export const Page01Hero: React.FC<PageProps> = ({ onNavigatePage }) => {
+const P1Dashboard: React.FC = () => {
+  const reduceMotion = useReducedMotion();
+  const [roleIx, setRoleIx] = useState(0);
+  useEffect(() => {
+    if (reduceMotion) return;
+    let interval = 0;
+    const first = window.setTimeout(() => {
+      setRoleIx((i) => (i + 1) % P1_ROLES.length);
+      interval = window.setInterval(() => setRoleIx((i) => (i + 1) % P1_ROLES.length), P1_ROLE_MS);
+    }, P1_ROLE_START_MS + P1_ROLE_MS);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(interval);
+    };
+  }, [reduceMotion]);
+  const role = P1_ROLES[roleIx];
+
+  return (
+    <div className="w-[560px] h-[342px] rounded-[20px] bg-white border border-[#E1EAF0] shadow-[0_40px_80px_rgba(13,39,77,0.16),0_8px_20px_rgba(13,39,77,0.06)] overflow-hidden flex text-left">
+      <div className="w-[140px] shrink-0 bg-[#0D274D] px-3.5 py-[18px] text-[11.5px] font-semibold text-[#9FB3C8]">
+        <div className="mb-[18px] font-display text-[14px] font-extrabold text-white">Elevate 360</div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={role.key}
+            initial={{ opacity: 0, x: -8 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -8 }}
+            transition={{ duration: 0.3, ease: EASE_OUT }}
+          >
+            {role.side.map((item, i) => (
+              <div
+                key={item}
+                className={`mb-[3px] whitespace-nowrap rounded-lg px-[9px] py-[7px] ${i === 0 ? 'bg-[rgba(95,224,245,0.14)] text-[#5FE0F5]' : ''}`}
+              >
+                {item}
+              </div>
+            ))}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={role.key}
+          className="flex-1 px-5 py-[18px] text-[#0D274D]"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.3, ease: EASE_OUT }}
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-[16px] font-extrabold">{role.greeting}</h3>
+            <span className="rounded-full bg-[#E1F5EC] px-[9px] py-[3px] text-[10.5px] font-bold text-[#2F8A5B]">● Live</span>
+          </div>
+          <div className="mt-3.5 grid grid-cols-3 gap-2.5">
+            {role.kpis.map((k) => (
+              <div key={k.label} className="rounded-xl border border-[#E8EEF2] px-3 py-2.5">
+                <b className="block font-display text-[22px] font-extrabold tracking-[-0.02em]">
+                  {k.value}
+                </b>
+                <span className="block whitespace-nowrap text-[10.5px] font-semibold text-[#8A97A6]">
+                  {k.label}
+                  {k.up && <span className="ml-1 block text-[10px] font-bold text-[#1E98B3]">{k.up}</span>}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 rounded-xl border border-[#E8EEF2] px-3.5 pt-3 pb-2">
+            <div className="flex justify-between text-[11px] font-bold text-[#33475E]">
+              {role.chart} <span className="font-semibold text-[#8A97A6]">{role.period}</span>
+            </div>
+            <div className="mt-2.5 flex h-24 items-end gap-[9px]">
+              {role.bars.map((h, i) => (
+                <motion.i
+                  key={i}
+                  className="flex-1 origin-bottom rounded-t-[5px] rounded-b-[2px]"
+                  style={{
+                    height: `${h}%`,
+                    background: i >= role.bars.length - 2 ? 'linear-gradient(180deg, #1E98B3, #1E6FC0)' : '#D3ECF3',
+                  }}
+                  initial={{ scaleY: 0 }}
+                  animate={{ scaleY: 1 }}
+                  transition={{ duration: 0.5, delay: (roleIx === 0 ? 0.6 : 0.1) + i * 0.04, ease: EASE_OUT }}
+                />
+              ))}
+            </div>
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+};
+
+const P1Chip: React.FC<{ icon: React.ReactNode; iconBg: string; title: string; note: string }> = ({
+  icon,
+  iconBg,
+  title,
+  note,
+}) => (
+  <div className="flex items-center gap-2.5 whitespace-nowrap rounded-[14px] bg-white border border-[#E1EAF0] py-2.5 pl-2.5 pr-3.5 shadow-[0_18px_36px_rgba(13,39,77,0.14)] text-[13px] font-bold text-[#0D274D]">
+    <span className="flex h-8 w-8 items-center justify-center rounded-[10px] text-[15px] text-white" style={{ background: iconBg }}>
+      {icon}
+    </span>
+    <span>
+      {title}
+      <small className="block text-[10.5px] font-semibold text-[#8A97A6]">{note}</small>
+    </span>
+  </div>
+);
+
+export const Page01Hero: React.FC<PageProps> = ({ onNavigatePage, onBookDemo }) => {
   const stageFit = useHeroStageFit();
+  const bookDemo = () => (onBookDemo ? onBookDemo() : onNavigatePage('page-15'));
 
   const left = (
     <>
-      <span className="inline-flex items-center gap-2 rounded-full bg-white border border-[#D5E6EF] px-3.5 py-1.5 text-[13px] font-bold text-[#0D274D] shadow-[0_6px_16px_rgba(13,39,77,0.06)]">
-        <span className="w-2 h-2 rounded-full bg-[#1E98B3]" />
-        School ERP <span className="text-[#1E98B3]">+</span> LMS · one platform
-      </span>
-      <h1 className="mt-5 font-display text-[46px] sm:text-[60px] lg:text-[78px] font-extrabold leading-[1.02] tracking-[-0.035em] text-[#0D274D]">
+      <motion.span
+        {...p1Rise(0.1)}
+        className="inline-flex items-center gap-2 rounded-full bg-white border border-[#CFE6EE] py-1.5 pl-2 pr-3.5 text-[13px] font-semibold text-[#33475E]"
+      >
+        <b className="rounded-full bg-[#E4F4F8] px-[9px] py-[3px] text-[11.5px] font-bold tracking-[0.04em] text-[#1E98B3]">NEW</b>
+        School ERP + LMS, in one platform
+      </motion.span>
+      <motion.h1
+        {...p1Rise(0.2)}
+        className="mt-[22px] font-display text-[44px] sm:text-[68px] font-extrabold leading-[1.02] tracking-[-0.035em] text-[#0D274D]"
+      >
         Where every
         <br />
         classroom <span className="text-[#1E98B3]">rises.</span>
-      </h1>
-      <p className="mt-5 max-w-[540px] text-[17px] lg:text-[19px] leading-[1.55] text-[#3E5268]">
-        Run the whole school and lift every learner, from one connected console.
-      </p>
-      <div className="mt-7 flex flex-wrap items-center gap-3">
+      </motion.h1>
+      <motion.p {...p1Rise(0.3)} className="mt-5 max-w-[520px] text-[18.5px] leading-[1.55] text-[#4A5C70]">
+        Run the whole school and lift every learner, from admissions to report cards, on one connected platform.
+      </motion.p>
+      <motion.div {...p1Rise(0.4)} className="mt-[30px] flex flex-wrap gap-3">
         <button
           type="button"
-          onClick={() => onNavigatePage('page-03')}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#0D274D] px-6 py-3.5 text-[15px] font-bold text-white shadow-[0_14px_30px_rgba(13,39,77,0.25)] hover:bg-[#123566] cursor-pointer"
+          onClick={bookDemo}
+          className="inline-flex h-[52px] items-center gap-2 rounded-xl bg-[#0D274D] px-6 text-[15.5px] font-bold text-white shadow-[0_10px_22px_rgba(13,39,77,0.22)] hover:bg-[#123566] cursor-pointer"
         >
-          Explore the platform <ArrowUpRight className="w-4 h-4" />
+          Book a free demo <span aria-hidden="true">→</span>
         </button>
         <button
           type="button"
-          onClick={() => onNavigatePage('page-15')}
-          className="inline-flex items-center rounded-xl bg-white border border-[#CFE0EA] px-6 py-3.5 text-[15px] font-bold text-[#0D274D] hover:border-[#1E98B3] cursor-pointer"
+          onClick={() => onNavigatePage('page-03-pillars')}
+          className="inline-flex h-[52px] items-center rounded-xl bg-white border border-[#D5E2EB] px-6 text-[15.5px] font-bold text-[#0D274D] hover:border-[#1E98B3] cursor-pointer"
         >
-          Book a demo
+          See the platform
         </button>
-      </div>
-
-      {/* the academic loop as a still staircase */}
-      <div className="mt-9 hidden md:block w-[580px] max-w-full">
-        <HeroStairs onNavigatePage={onNavigatePage} />
-      </div>
+      </motion.div>
+      <motion.div {...p1Rise(0.5)} className="mt-[34px] flex max-w-[560px] border-t border-[#DCE7EE] pt-[22px]">
+        {[
+          { big: '20 yrs', small: 'of school leadership' },
+          { big: '40K+', small: 'students in our schools' },
+          { big: 'Live in days', small: 'guided onboarding' },
+        ].map((p, i) => (
+          <div key={p.big} className={`flex-1 ${i > 0 ? 'border-l border-[#DCE7EE] pl-[22px]' : ''}`}>
+            <strong className="block font-display text-[26px] font-extrabold tracking-[-0.02em] text-[#0D274D]"><CountUp value={p.big} from={1} delay={0.9} duration={1.6} /></strong>
+            <span className="text-[12.5px] font-medium text-[#5C6F84]">{p.small}</span>
+          </div>
+        ))}
+      </motion.div>
     </>
   );
 
@@ -493,62 +443,166 @@ export const Page01Hero: React.FC<PageProps> = ({ onNavigatePage }) => {
         id="page-01"
         className="relative overflow-hidden"
         style={{
-          background: 'radial-gradient(900px 600px at 78% 52%, #DDF0F7 0%, rgba(221,240,247,0) 70%), linear-gradient(180deg, #F7FBFE 0%, #EDF4FA 100%)',
+          background:
+            'radial-gradient(1100px 620px at 82% 38%, #DDF1F7 0%, rgba(221,241,247,0) 60%), linear-gradient(180deg, #FBFDFE 0%, #F2F7FA 100%)',
           height: stageFit ? stageFit.height : undefined,
         }}
       >
-        {/* faint grid, like a product canvas */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.5]"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(13,39,77,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(13,39,77,0.045) 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
-            maskImage: 'radial-gradient(ellipse at 70% 50%, #000 30%, transparent 75%)',
-            WebkitMaskImage: 'radial-gradient(ellipse at 70% 50%, #000 30%, transparent 75%)',
-          }}
-        />
-
         {stageFit ? (
-          <div
-            className="absolute top-0 left-0 origin-top-left"
-            style={{
-              width: HERO_STAGE_W,
-              height: HERO_STAGE_H,
-              transform: `translate(${stageFit.x}px, ${stageFit.y}px) scale(${stageFit.scale})`,
-            }}
-          >
-            <ElevateLogo className="absolute left-[96px] top-[44px] h-[62px]" />
-
-            <motion.div
-              className="absolute left-[96px] top-[150px] w-[660px]"
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: EASE_OUT }}
+          <>
+            {/* the top bar's strip runs the full window width */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 bg-white/70 border-b border-[rgba(13,39,77,0.06)]"
+              style={{ height: stageFit.y + P1_NAV_H * P1_SCALE * stageFit.scale }}
+            />
+            <div
+              className="absolute top-0 left-0 origin-top-left"
+              style={{
+                width: P1_W,
+                height: P1_H,
+                transform: `translate(${stageFit.x}px, ${stageFit.y}px) scale(${stageFit.scale * P1_SCALE})`,
+              }}
             >
-              {left}
-            </motion.div>
+              {/* faint grid, like a product canvas */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(rgba(13,39,77,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(13,39,77,0.035) 1px, transparent 1px)',
+                  backgroundSize: '48px 48px',
+                  maskImage: 'radial-gradient(800px 500px at 75% 40%, #000 0%, transparent 75%)',
+                  WebkitMaskImage: 'radial-gradient(800px 500px at 75% 40%, #000 0%, transparent 75%)',
+                }}
+              />
 
-            {/* right: the 360° ring with the product inside */}
-            <motion.div
-              className="absolute"
-              style={{ left: 1124 - 340, top: 470 - 340, width: 680, height: 680 }}
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.8, delay: 0.15, ease: EASE_OUT }}
-            >
-              <HeroRing />
-            </motion.div>
-          </div>
-        ) : (
-          <div className="relative px-6 sm:px-10 pt-10 pb-14 max-w-[1000px] mx-auto">
-            <ElevateLogo className="h-12" />
-            <div className="mt-10">{left}</div>
-            <div className="mt-10 flex justify-center">
-              <div className="max-w-full overflow-hidden">
-                {React.createElement(HERO_PANELS[1])}
+              {/* the staircase, fading into the background on the left and at the bottom */}
+              <motion.svg
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                width={P1_W}
+                height={P1_H}
+                viewBox={`0 0 ${P1_W} ${P1_H}`}
+                style={{
+                  maskImage: 'linear-gradient(90deg, transparent 46%, #000 60%)',
+                  WebkitMaskImage: 'linear-gradient(90deg, transparent 46%, #000 60%)',
+                }}
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.9, delay: 0.5, ease: EASE_OUT }}
+              >
+                <defs>
+                  <linearGradient id="p1-stair" x1="0" y1="1" x2="1" y2="0">
+                    <stop offset="0" stopColor="#1E98B3" stopOpacity="0.16" />
+                    <stop offset="1" stopColor="#1E6FC0" stopOpacity="0.30" />
+                  </linearGradient>
+                  <linearGradient id="p1-edge" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stopColor="#5FE0F5" stopOpacity="0.5" />
+                    <stop offset="1" stopColor="#5FE0F5" stopOpacity="0.9" />
+                  </linearGradient>
+                  <filter id="p1-shadow" x="-10%" y="-20%" width="130%" height="140%">
+                    <feDropShadow dx="0" dy="-8" stdDeviation="16" floodColor="#0D274D" floodOpacity="0.12" />
+                  </filter>
+                </defs>
+                <path filter="url(#p1-shadow)" fill="url(#p1-stair)" d={P1_STAIR_FILL} />
+                <path fill="none" stroke="url(#p1-edge)" strokeWidth={2.5} d={P1_STAIR_EDGE} />
+              </motion.svg>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[170px]"
+                style={{
+                  background: 'linear-gradient(180deg, rgba(242,247,250,0) 0%, rgba(242,247,250,0.85) 70%, #F2F7FA 100%)',
+                }}
+              />
+              {P1_STEPS.map((s, i) => (
+                <div
+                  key={s.label}
+                  className="absolute -translate-x-1/2 -translate-y-[150%]"
+                  style={{ left: 700 + P1_STEP_W * i + P1_STEP_W / 2, top: p1Tread(i) }}
+                >
+                  <motion.button
+                    type="button"
+                    onClick={() => onNavigatePage(s.target)}
+                    {...p1Zoom(1.0 + i * 0.1, 0.85)}
+                    className="rounded-full bg-white/55 border border-[rgba(30,152,179,0.22)] px-[11px] py-1 text-[11.5px] font-semibold tracking-[0.02em] text-[#2A6F86] backdrop-blur-[4px] shadow-[0_4px_10px_rgba(13,39,77,0.05)] hover:bg-white hover:text-[#0D274D] cursor-pointer"
+                  >
+                    {s.label}
+                  </motion.button>
+                </div>
+              ))}
+
+              {/* top bar */}
+              <motion.nav
+                aria-label="Hero"
+                className="absolute inset-x-0 top-0 flex items-center px-24"
+                style={{ height: P1_NAV_H }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.5 }}
+              >
+                <button type="button" onClick={() => onNavigatePage('page-01')} className="cursor-pointer" aria-label="Elevate 360">
+                  <ElevateLogo className="h-10" />
+                </button>
+                <div className="ml-16 flex gap-[34px] text-[14.5px] font-semibold text-[#3A4D63]">
+                  {P1_NAV.map((l) => (
+                    <button
+                      key={l.label}
+                      type="button"
+                      onClick={() => onNavigatePage(l.target)}
+                      className="inline-flex items-center gap-1 hover:text-[#1E98B3] cursor-pointer"
+                    >
+                      {l.label}
+                      {l.caret && <span className="text-[10px] text-[#8A97A6]">▾</span>}
+                    </button>
+                  ))}
+                </div>
+                <div className="ml-auto flex items-center gap-[22px] text-[14.5px] font-semibold">
+                  <button type="button" onClick={() => onNavigatePage('page-15')} className="text-[#3A4D63] hover:text-[#1E98B3] cursor-pointer">
+                    Sign in
+                  </button>
+                  <button
+                    type="button"
+                    onClick={bookDemo}
+                    className="inline-flex h-[42px] items-center rounded-xl bg-[#0D274D] px-[18px] text-[14px] font-bold text-white shadow-[0_10px_22px_rgba(13,39,77,0.22)] hover:bg-[#123566] cursor-pointer"
+                  >
+                    Book a demo
+                  </button>
+                </div>
+              </motion.nav>
+
+              {/* left: the message */}
+              <div className="absolute left-24 top-[142px] w-[600px]">{left}</div>
+
+              {/* right: the principal's dashboard with two result chips */}
+              <div className="absolute left-[760px] top-[168px] w-[600px] h-[560px]">
+                <motion.div className="absolute left-10 top-0" {...p1Zoom(0.35, 0.92)}>
+                  <P1Dashboard />
+                </motion.div>
+                <motion.div className="absolute left-0 top-[292px]" {...p1Zoom(0.85, 0.8)}>
+                  <P1Chip icon="₹" iconBg="#0D274D" title="Payroll done" note="96 staff · one click" />
+                </motion.div>
+                <motion.div className="absolute left-[420px] top-[296px]" {...p1Zoom(1.0, 0.8)}>
+                  <P1Chip icon={<Check className="w-4 h-4" strokeWidth={3} />} iconBg="#1E98B3" title="Gap closed" note="Fractions · 40% → 82%" />
+                </motion.div>
               </div>
+
+              <motion.div
+                className="absolute left-24 bottom-[34px] text-[12.5px] font-semibold tracking-[0.02em] text-[#6B7D90]"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.6, delay: 0.7 }}
+              >
+                CBSE · ICSE · Cambridge · IB · State boards · Web + mobile app
+              </motion.div>
+            </div>
+          </>
+        ) : (
+          <div className="relative px-6 sm:px-10 pt-8 pb-14 max-w-[1000px] mx-auto">
+            <ElevateLogo className="h-10" />
+            <div className="mt-10">{left}</div>
+            <div className="mt-10 max-w-full overflow-hidden">
+              <P1Dashboard />
             </div>
           </div>
         )}

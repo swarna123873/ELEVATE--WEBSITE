@@ -100,6 +100,7 @@ export function App() {
       <main>
         <Page01Hero
           onNavigatePage={navigateToPage}
+          onBookDemo={() => setDemoModalOpen(true)}
           onOpenPortal={setActivePortal}
           onOpenChipModal={setChipModalInfo}
           onOpenIndex={() => setIndexModalOpen(true)}

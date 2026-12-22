@@ -2794,10 +2794,46 @@ const useStageScale = () => {
   return scale;
 };
 
+/* Netlify adds a "Powered by Netlify" badge (about 190 × 50 screen pixels) to the bottom-right corner
+   of the live site. The stage is scaled to the window, so the footer's right padding is worked out in
+   stage pixels to keep the arrows left of the badge at every screen size. */
+const BADGE_SCREEN_W = 200;
+const useBadgeSafePad = () => {
+  const [pad, setPad] = useState(230);
+  const elRef = useRef<HTMLElement | null>(null);
+  const measure = useCallback(() => {
+    const el = elRef.current;
+    if (!el || !el.offsetWidth) return;
+    let s = el.getBoundingClientRect().width / el.offsetWidth;
+    if (window.parent !== window) {
+      try {
+        s *= window.parent.innerWidth / window.innerWidth;
+      } catch {
+        /* not our frame */
+      }
+    }
+    if (s > 0) setPad(Math.max(230, Math.ceil(BADGE_SCREEN_W / s) + 32));
+  }, []);
+  useEffect(() => {
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [measure]);
+  const ref = useCallback(
+    (el: HTMLElement | null) => {
+      elRef.current = el;
+      if (!el) return;
+      measure();
+      window.setTimeout(measure, 900); // again once the opening zoom has finished
+    },
+    [measure],
+  );
+  return [ref, pad] as const;
+};
 const AUTO_BACK_S = 5;
 
 export const SectionTour: React.FC<{ tour: TourConfig; open: boolean; onClose: () => void }> = ({ tour, open, onClose }) => {
   const SLIDES = useMemo(() => buildSlides(tour.modules), [tour]);
+  const [footRef, footPad] = useBadgeSafePad();
   const idx: IdxFn = useCallback(
     (m, f) => SLIDES.findIndex((s) => (f === undefined ? s.kind === 'module' && s.m === m : s.kind === 'feature' && s.m === m && s.f === f)),
     [SLIDES],
@@ -2925,7 +2961,7 @@ export const SectionTour: React.FC<{ tour: TourConfig; open: boolean; onClose: (
       </div>
 
       {/* footer */}
-      <footer className="h-[68px] shrink-0 flex items-center gap-5 px-8">
+      <footer ref={footRef} className="h-[68px] shrink-0 flex items-center gap-5 pl-8" style={{ paddingRight: footPad }}>
         <span className="w-[240px] text-[12.5px] font-semibold text-[#5C6F84] truncate">{where}</span>
         {isLast ? (
           <motion.span
@@ -3044,6 +3080,7 @@ export const TourModulePage: React.FC<{
 
   const ref = useRef<HTMLElement>(null);
   const [shown, setShown] = useState(false);
+  const [footRef, footPad] = useBadgeSafePad();
   useEffect(() => {
     const el = ref.current;
     if (!el || shown) return;
@@ -3091,7 +3128,7 @@ export const TourModulePage: React.FC<{
       </div>
 
       {/* footer: where we are, and on to the next page */}
-      <footer className="h-[68px] shrink-0 flex items-center gap-5 px-8">
+      <footer ref={footRef} className="h-[68px] shrink-0 flex items-center gap-5 pl-8" style={{ paddingRight: footPad }}>
         <span className="w-[240px] text-[12.5px] font-semibold text-[#5C6F84] truncate">
           {tour.title} · {m + 1} of {tour.modules.length}
         </span>
